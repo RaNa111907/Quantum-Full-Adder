@@ -1,0 +1,68 @@
+
+
+import pennylane as qml
+from pennylane import numpy as np
+
+# Wires: a, b are the inputs; aq1, aq2 are initially |0> ancillas for least significant bit and the carry bit, respectively
+dev = qml.device("default.qubit", wires=["a", "b", "cin", "sum", "cout"], shots=None)
+
+def load_bit(wire, bit):
+    """Prepare the classical value of 'bit' onto a qubit (AKA 'wire'). Each quibit is initialized to |0>"""
+    if bit == 1:
+        qml.PauliX(wire)
+
+
+    
+
+
+@qml.qnode(dev)
+def full_adder_circuit(a, b, cin):
+    """The half-adder adds two bits a and b, producing a sum bit (least significant bit) and a carry bit."""
+    
+    load_bit("a", a)
+    load_bit("b", b)
+    load_bit("cin", cin)
+
+    qml.CNOT(wires=["a", "sum"])
+    qml.CNOT(wires=["b", "sum"])
+
+    qml.Toffoli(wires=["a", "b", "cout"])
+    
+    qml.CNOT(wires=["cin", "sum"])
+    qml.Toffoli(wires=["cin", "sum", "cout"])
+
+    return qml.probs(wires=["a", "b", "cin", "sum", "cout"])  
+
+
+
+def probs_to_bits(probs):
+    """The circuit should be deterministic, so we can just pick the state with the highest probability as our solution. 
+       This is how we measure the result or our computation"""
+    max_index = int(np.argmax(probs))
+    bitstring = format(max_index, "05b")
+    return bitstring
+
+
+
+
+def run_circuit_and_print():
+    """ Run the circuit for all four input pairs of (a,b) and print the results"""
+       
+    print("a b carry_in | a_value_after_calculation | b_value_after_calculation | carry_in_bit_after_calculation | sum in binary | output bits")
+    print("-" * 131)
+    for a in [0, 1]:
+        for b in [0, 1]:
+            for cin in [0, 1]:
+             probs = full_adder_circuit(a, b, cin)
+             bitstring = probs_to_bits(probs)
+             #I added this part to show that that quibit A and quibit B have not changed after calculation
+             #You could also check the output bits' first two values which are qubit a and qubit b. They match the original values
+             a_value_after_calculation = bitstring[0] 
+             b_value_after_calculation = bitstring[1] 
+             carry_in_bit_after_calculation = bitstring[2]
+             sum_bit = bitstring[3]   
+             carry_bit = bitstring[4] 
+             print(f"{a} {b}      {cin}   |    {a_value_after_calculation}                      |                       {b_value_after_calculation}   |                            {carry_in_bit_after_calculation}   |  {carry_bit}{sum_bit}           | {bitstring}")
+              
+
+run_circuit_and_print() 
